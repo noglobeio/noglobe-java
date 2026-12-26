@@ -17,6 +17,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  * @param bytes bytes
  *
  * @param hasPolicy has policy
+ *
+ * @param publicValue Readable without an account: everything, or something in it. One of all, some, 
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -25,4 +27,5 @@ public record Bucket(
     @JsonProperty("created_at") long createdAt,
     @JsonProperty("objects") long objects,
     @JsonProperty("bytes") long bytes,
-    @JsonProperty("has_policy") boolean hasPolicy) {}
+    @JsonProperty("has_policy") boolean hasPolicy,
+    @JsonProperty("public") String publicValue) {}

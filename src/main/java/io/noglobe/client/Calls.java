@@ -194,6 +194,26 @@ abstract class Calls {
     return call("GET", path("/buckets/{bucket}/objects", bucket) + query("prefix", request.prefix, "after", request.after), null, JsonNode.class);
   }
 
+  /** What people without an account can read. */
+  public GetSharingResult getSharing(String bucket, GetSharingRequest request) throws IOException, InterruptedException {
+    return call("GET", path("/buckets/{bucket}/sharing", bucket) + query("key", request.key), null, GetSharingResult.class);
+  }
+
+  /** Make an object, a folder or the bucket public or private. */
+  public SetPublicResult setPublic(String bucket, SetPublicRequest request) throws IOException, InterruptedException {
+    return call("PUT", path("/buckets/{bucket}/sharing/public", bucket), request, SetPublicResult.class);
+  }
+
+  /** Create a link to an object. */
+  public Link createLink(String bucket, CreateLinkRequest request) throws IOException, InterruptedException {
+    return call("POST", path("/buckets/{bucket}/sharing/links", bucket), request, Link.class);
+  }
+
+  /** End a link. */
+  public void endLink(String bucket, EndLinkRequest request) throws IOException, InterruptedException {
+    call("DELETE", path("/buckets/{bucket}/sharing/links", bucket) + query("id", request.id), null, Void.class);
+  }
+
   /** Details of an object. */
   public JsonNode getObjectDetails(String bucket, GetObjectDetailsRequest request) throws IOException, InterruptedException {
     return call("GET", path("/buckets/{bucket}/object", bucket) + query("key", request.key), null, JsonNode.class);
