@@ -198,7 +198,12 @@ public final class NoglobeClient {
         Collections.unmodifiableMap(metadata));
   }
 
-  /** Whether there is such a file. Every failure except 404 is thrown, for example a wrong key. */
+  /**
+   * Whether there is such a file. Every failure except 404 is thrown, for example a wrong key.
+   *
+   * <p>The access key must be allowed to list the bucket ({@code s3:ListBucket}). Without that right
+   * the server answers {@code AccessDenied} for a file that is missing, and that is thrown too.
+   */
   public boolean exists(String bucket, String key) {
     try {
       head(bucket, key);
@@ -329,7 +334,7 @@ public final class NoglobeClient {
 
   /**
    * A link that takes one file: whoever has it sends the content with {@code PUT}, for example the
-   * browser of a user.
+   * browser of a user. Until the link ends, sending again replaces the file.
    *
    * @param expiresIn 1 second to 7 days; parts of a second do not count
    */
