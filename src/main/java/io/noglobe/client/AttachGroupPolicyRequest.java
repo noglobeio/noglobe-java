@@ -4,7 +4,7 @@ package io.noglobe.client;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-/** Arguments of {@link Noglobe#attachGroupPolicy}. */
+/** Arguments of {@link NoglobeAdmin#attachGroupPolicy}. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public final class AttachGroupPolicyRequest {
   @JsonProperty("policy")

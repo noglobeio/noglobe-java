@@ -51,4 +51,10 @@ public record Provider(
     @JsonProperty("group_mappings") Map<String, List<String>> groupMappings,
     @JsonProperty("default_groups") List<String> defaultGroups,
     @JsonProperty("create_users") boolean createUsers,
-    @JsonProperty("remove_client_secret") Boolean removeClientSecret) {}
+    @JsonProperty("remove_client_secret") Boolean removeClientSecret) {
+  /** Without the secret. */
+  @Override
+  public String toString() {
+    return "Provider[id=" + id + ", ...]";
+  }
+}

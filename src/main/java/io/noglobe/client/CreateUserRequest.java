@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 
-/** Arguments of {@link Noglobe#createUser}. */
+/** Arguments of {@link NoglobeAdmin#createUser}. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public final class CreateUserRequest {
   @JsonProperty("name")
