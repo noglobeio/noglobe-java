@@ -29,9 +29,9 @@ abstract class Calls {
     return call("POST", "/auth/mfa/enroll/finish", request, FinishMfaEnrollmentResult.class);
   }
 
-  /** Who is signed in. */
-  public JsonNode getSession() throws IOException, InterruptedException {
-    return call("GET", "/auth/session", null, JsonNode.class);
+  /** Who is signed in, and what they may administer. */
+  public SessionInfo getSession() throws IOException, InterruptedException {
+    return call("GET", "/auth/session", null, SessionInfo.class);
   }
 
   /** Change your password. */
@@ -104,6 +104,71 @@ abstract class Calls {
     call("PUT", path("/buckets/{bucket}/lifecycle", bucket), request, Void.class);
   }
 
+  /** Replace the tags of a bucket. */
+  public void putBucketTags(String bucket, PutBucketTagsRequest request) throws IOException, InterruptedException {
+    call("PUT", path("/buckets/{bucket}/tags", bucket), request, Void.class);
+  }
+
+  /** Replace the rules for web pages of other origins; an empty list removes them. */
+  public void putBucketCors(String bucket, PutBucketCorsRequest request) throws IOException, InterruptedException {
+    call("PUT", path("/buckets/{bucket}/cors", bucket), request, Void.class);
+  }
+
+  /** Read the notification rules and what waits to be sent. */
+  public GetBucketNotificationsResult getBucketNotifications(String bucket) throws IOException, InterruptedException {
+    return call("GET", path("/buckets/{bucket}/notifications", bucket), null, GetBucketNotificationsResult.class);
+  }
+
+  /** Replace the notification rules; the field queue is ignored. */
+  public void putBucketNotifications(String bucket, PutBucketNotificationsRequest request) throws IOException, InterruptedException {
+    call("PUT", path("/buckets/{bucket}/notifications", bucket), request, Void.class);
+  }
+
+  /** Read the replication rules and what waits to be sent. */
+  public GetBucketReplicationResult getBucketReplication(String bucket) throws IOException, InterruptedException {
+    return call("GET", path("/buckets/{bucket}/replication", bucket), null, GetBucketReplicationResult.class);
+  }
+
+  /** Replace the replication rules; the field queue is ignored. */
+  public void putBucketReplication(String bucket, PutBucketReplicationRequest request) throws IOException, InterruptedException {
+    call("PUT", path("/buckets/{bucket}/replication", bucket), request, Void.class);
+  }
+
+  /** Copy all objects again that the other side does not have. */
+  public void syncBucketReplication(String bucket, SyncBucketReplicationRequest request) throws IOException, InterruptedException {
+    call("POST", path("/buckets/{bucket}/replication/sync", bucket), request, Void.class);
+  }
+
+  /** List web hooks and S3 servers. */
+  public ListTargetsResult listTargets() throws IOException, InterruptedException {
+    return call("GET", "/admin/targets", null, ListTargetsResult.class);
+  }
+
+  /** Add a web hook or an S3 server. */
+  public void createTarget(CreateTargetRequest request) throws IOException, InterruptedException {
+    call("POST", "/admin/targets", request, Void.class);
+  }
+
+  /** Change a target. */
+  public void putTarget(String target, PutTargetRequest request) throws IOException, InterruptedException {
+    call("PUT", path("/admin/targets/{name}", target), request, Void.class);
+  }
+
+  /** Remove a target that no bucket uses. */
+  public void deleteTarget(String target) throws IOException, InterruptedException {
+    call("DELETE", path("/admin/targets/{name}", target), null, Void.class);
+  }
+
+  /** Try to reach a target with its credentials. */
+  public TestTargetResult testTarget(String target) throws IOException, InterruptedException {
+    return call("POST", path("/admin/targets/{name}/test", target), null, TestTargetResult.class);
+  }
+
+  /** Replace the tags of an object. */
+  public void putObjectTags(String bucket, PutObjectTagsRequest request) throws IOException, InterruptedException {
+    call("PUT", path("/buckets/{bucket}/object/tags", bucket) + query("key", request.key), request, Void.class);
+  }
+
   /** Versions of one object, newest first. */
   public ListObjectVersionsResult listObjectVersions(String bucket, ListObjectVersionsRequest request) throws IOException, InterruptedException {
     return call("GET", path("/buckets/{bucket}/versions", bucket) + query("key", request.key), null, ListObjectVersionsResult.class);
@@ -154,9 +219,24 @@ abstract class Calls {
     return call("GET", path("/buckets/{bucket}/uploads", bucket), null, JsonNode.class);
   }
 
+  /** Begin to upload a large object in parts. */
+  public BeginUploadResult beginUpload(String bucket, BeginUploadRequest request) throws IOException, InterruptedException {
+    return call("POST", path("/buckets/{bucket}/uploads", bucket), request, BeginUploadResult.class);
+  }
+
   /** Abort a multipart upload. */
   public void abortUpload(String bucket, AbortUploadRequest request) throws IOException, InterruptedException {
     call("DELETE", path("/buckets/{bucket}/uploads", bucket) + query("key", request.key, "id", request.id), null, Void.class);
+  }
+
+  /** Upload one part (the body is its content): 5 MiB to 5 GiB, the last may be smaller. */
+  public UploadPartResult uploadPart(String bucket, UploadPartRequest request, HttpRequest.BodyPublisher data) throws IOException, InterruptedException {
+    return upload("PUT", path("/buckets/{bucket}/uploads/part", bucket) + query("key", request.key, "id", request.id, "part", request.part), data, UploadPartResult.class);
+  }
+
+  /** Make an object of the parts. */
+  public CompleteUploadResult completeUpload(String bucket, CompleteUploadRequest request) throws IOException, InterruptedException {
+    return call("POST", path("/buckets/{bucket}/uploads/complete", bucket), request, CompleteUploadResult.class);
   }
 
   /** List users. */
@@ -170,8 +250,8 @@ abstract class Calls {
   }
 
   /** Details of a user. */
-  public User getUser(String user) throws IOException, InterruptedException {
-    return call("GET", path("/iam/users/{name}", user), null, User.class);
+  public UserDetail getUser(String user) throws IOException, InterruptedException {
+    return call("GET", path("/iam/users/{name}", user), null, UserDetail.class);
   }
 
   /** Delete a user. */
@@ -372,5 +452,15 @@ abstract class Calls {
   /** Remove a stopped node. */
   public void removeNode(String node) throws IOException, InterruptedException {
     call("DELETE", path("/cluster/nodes/{id}", node), null, Void.class);
+  }
+
+  /** Check all stored data now. */
+  public void checkDisks() throws IOException, InterruptedException {
+    call("POST", "/cluster/scrub", null, Void.class);
+  }
+
+  /** Start or stop moving data to disks and nodes that were added. */
+  public void rebalance(RebalanceRequest request) throws IOException, InterruptedException {
+    call("POST", "/cluster/rebalance", request, Void.class);
   }
 }

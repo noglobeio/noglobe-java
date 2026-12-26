@@ -1,6 +1,7 @@
 package io.noglobe.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.net.http.HttpRequest.BodyPublishers;
@@ -37,6 +38,17 @@ class NoglobeTest {
     try (var in = c.getObject("java-test", new GetObjectRequest(key))) {
       assertEquals("two", new String(in.readAllBytes()));
     }
+    var id = c.beginUpload("java-test", new BeginUploadRequest("large")).id();
+    var pieces = java.util.List.of("1".repeat(5 << 20), "2".repeat(100));
+    var parts = new java.util.ArrayList<CompleteUploadPart>();
+    for (long n = 1; n <= pieces.size(); n++) {
+      var done = c.uploadPart("java-test", new UploadPartRequest("large", id, n), BodyPublishers.ofString(pieces.get((int) n - 1)));
+      parts.add(new CompleteUploadPart(n, done.etag()));
+    }
+    c.completeUpload("java-test", new CompleteUploadRequest("large", id, parts));
+    try (var in = c.getObject("java-test", new GetObjectRequest("large"))) {
+      assertEquals(String.join("", pieces), new String(in.readAllBytes()));
+    }
     var versions = c.listObjectVersions("java-test", new ListObjectVersionsRequest(key)).versions();
     assertEquals(3L, versions.get(1).size());
 
@@ -45,9 +57,16 @@ class NoglobeTest {
     assertEquals(k.secretKey(), c.s3Settings(k, "us-east-1").secretAccessKey());
     c.deleteKey(k.accessKeyId());
     c.deleteUser("robot");
-    var rule = new LifecycleRule("r", true, "", null, null, 3L, null, null, null, null, null);
+    var rule = new LifecycleRule("r", true, "", null, null, 3L, null, null, null, null, null, null);
     c.putBucketLifecycle("java-test", new PutBucketLifecycleRequest(List.of(rule)));
     assertEquals(3L, c.getBucketLifecycle("java-test").rules().get(0).expireDays());
+    c.createTarget(new CreateTargetRequest("hook", "webhook", "http://127.0.0.1:9/"));
+    assertFalse(c.testTarget("hook").ok());
+    var note = new NotificationRule("n", "hook", List.of("s3:ObjectCreated:*"), null, null, null);
+    c.putBucketNotifications("java-test", new PutBucketNotificationsRequest(List.of(note)));
+    var notes = c.getBucketNotifications("java-test").rules();
+    assertEquals(0L, notes.get(0).queue().waiting());
+    c.putBucketNotifications("java-test", new PutBucketNotificationsRequest(notes));
     c.logout();
     assertThrows(NoglobeException.class, c::listBuckets);
     c.login("root", password, new SecondFactor.RecoveryCode(done.recoveryCodes().get(0)));

@@ -22,6 +22,10 @@ import java.util.List;
  * @param disks disks
  *
  * @param repair repair
+ *
+ * @param scrub scrub
+ *
+ * @param rebalance rebalance
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -32,4 +36,6 @@ public record Cluster(
     @JsonProperty("voters") ClusterVoters voters,
     @JsonProperty("nodes") List<ClusterNode> nodes,
     @JsonProperty("disks") List<ClusterDisk> disks,
-    @JsonProperty("repair") ClusterRepair repair) {}
+    @JsonProperty("repair") ClusterRepair repair,
+    @JsonProperty("scrub") ClusterScrub scrub,
+    @JsonProperty("rebalance") ClusterRebalance rebalance) {}

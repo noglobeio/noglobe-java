@@ -4,6 +4,7 @@ package io.noglobe.client;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.Map;
 
 /**
  * Part of an answer or a request. What the server may leave out is {@code null}.
@@ -29,6 +30,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  * @param noncurrentKeep noncurrent keep
  *
  * @param abortDays abort days
+ *
+ * @param tags Only objects with all of these tags
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -43,4 +46,5 @@ public record LifecycleRule(
     @JsonProperty("expire_markers") Boolean expireMarkers,
     @JsonProperty("noncurrent_days") Long noncurrentDays,
     @JsonProperty("noncurrent_keep") Long noncurrentKeep,
-    @JsonProperty("abort_days") Long abortDays) {}
+    @JsonProperty("abort_days") Long abortDays,
+    @JsonProperty("tags") Map<String, String> tags) {}
