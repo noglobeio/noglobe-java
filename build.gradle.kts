@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "io.noglobe"
-version = "0.4.0"
+version = "0.5.0"
 
 repositories { mavenCentral() }
 
@@ -39,7 +39,7 @@ publishing {
             from(components["java"])
             pom {
                 name = "noglobe client"
-                description = "Client for the management API of noglobe, a self-hosted object store"
+                description = "Store files, send links that expire and administer noglobe object storage"
                 url = "https://github.com/noglobeio/noglobe-java"
                 licenses {
                     license {

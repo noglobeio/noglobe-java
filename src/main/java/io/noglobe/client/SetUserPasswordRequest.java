@@ -4,7 +4,7 @@ package io.noglobe.client;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-/** Arguments of {@link Noglobe#setUserPassword}. */
+/** Arguments of {@link NoglobeAdmin#setUserPassword}. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public final class SetUserPasswordRequest {
   @JsonProperty("password")

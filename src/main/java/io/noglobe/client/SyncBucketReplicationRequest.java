@@ -4,7 +4,7 @@ package io.noglobe.client;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-/** Arguments of {@link Noglobe#syncBucketReplication}. */
+/** Arguments of {@link NoglobeAdmin#syncBucketReplication}. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public final class SyncBucketReplicationRequest {
   @JsonProperty("id")

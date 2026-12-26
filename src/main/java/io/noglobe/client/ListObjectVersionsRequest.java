@@ -3,7 +3,7 @@ package io.noglobe.client;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
-/** Arguments of {@link Noglobe#listObjectVersions}. */
+/** Arguments of {@link NoglobeAdmin#listObjectVersions}. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public final class ListObjectVersionsRequest {
   final transient String key;
