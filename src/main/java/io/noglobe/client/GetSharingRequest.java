@@ -3,7 +3,7 @@ package io.noglobe.client;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
-/** Arguments of {@link Noglobe#getSharing}. */
+/** Arguments of {@link NoglobeAdmin#getSharing}. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public final class GetSharingRequest {
   transient String key;

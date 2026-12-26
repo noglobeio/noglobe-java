@@ -34,4 +34,10 @@ public record NewAccessKey(
     @JsonProperty("expires_at") Long expiresAt,
     @JsonProperty("service_account") boolean serviceAccount,
     @JsonProperty("description") String description,
-    @JsonProperty("secret_key") String secretKey) {}
+    @JsonProperty("secret_key") String secretKey) {
+  /** Without the secret. */
+  @Override
+  public String toString() {
+    return "NewAccessKey[accessKeyId=" + accessKeyId + ", ...]";
+  }
+}

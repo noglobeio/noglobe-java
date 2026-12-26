@@ -3,7 +3,7 @@ package io.noglobe.client;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
-/** Arguments of {@link Noglobe#abortUpload}. */
+/** Arguments of {@link NoglobeAdmin#abortUpload}. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public final class AbortUploadRequest {
   final transient String key;

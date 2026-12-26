@@ -3,7 +3,7 @@ package io.noglobe.client;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
-/** Arguments of {@link Noglobe#listDeletedObjects}. */
+/** Arguments of {@link NoglobeAdmin#listDeletedObjects}. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public final class ListDeletedObjectsRequest {
   transient String prefix;

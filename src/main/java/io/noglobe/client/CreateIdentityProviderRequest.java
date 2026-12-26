@@ -6,7 +6,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 import java.util.Map;
 
-/** Arguments of {@link Noglobe#createIdentityProvider}. */
+/** Arguments of {@link NoglobeAdmin#createIdentityProvider}. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public final class CreateIdentityProviderRequest {
   @JsonProperty("display_name")

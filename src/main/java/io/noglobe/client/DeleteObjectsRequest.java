@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 
-/** Arguments of {@link Noglobe#deleteObjects}. */
+/** Arguments of {@link NoglobeAdmin#deleteObjects}. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public final class DeleteObjectsRequest {
   @JsonProperty("keys")
@@ -21,7 +21,7 @@ public final class DeleteObjectsRequest {
     return this;
   }
 
-  /** Optional: prefix. */
+  /** Folder, ending in /. */
   public DeleteObjectsRequest prefix(String value) {
     this.prefix = value;
     return this;
