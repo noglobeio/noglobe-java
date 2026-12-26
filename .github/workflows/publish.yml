@@ -1,31 +1,53 @@
-# A release such as v0.4.1 goes to Maven Central. Secrets: SIGNING_KEY, MAVEN_USERNAME
-# and MAVEN_PASSWORD (a user token of central.sonatype.com).
+# Every merge into main: if the version is higher than the last one, it goes to
+# Maven Central and gets a tag and a release. Secrets: SIGNING_KEY, and MAVEN_USERNAME and
+# MAVEN_PASSWORD, a user token of central.sonatype.com.
+# In a pull request only the version is checked: changed code needs a new one.
 name: Publish
 on:
-  release:
-    types: [published]
+  push: { branches: [main] }
+  pull_request:
   workflow_dispatch:
 permissions: { contents: read }
+concurrency: { group: "publish-${{ github.ref }}", cancel-in-progress: false }
 jobs:
-  publish:
+  version:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.version.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - id: version
+        run: bash .github/version.sh "$(sed -n 's/^version = "\(.*\)"/\1/p' build.gradle.kts)" src/main
+  publish:
+    needs: version
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       contents: read
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
-      - uses: actions/setup-java@v4
+      # Only if an earlier run stopped between publishing and the tag.
+      - id: registry
+        run: if curl -fsSL -A noglobe-ci -o /dev/null "https://repo1.maven.org/maven2/io/noglobe/noglobe-client/$VERSION/noglobe-client-$VERSION.pom"; then echo there=true; else echo there=false; fi >> "$GITHUB_OUTPUT"
+      - if: steps.registry.outputs.there != 'true'
+        uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "21" }
-      - uses: gradle/actions/setup-gradle@v4
+      - if: steps.registry.outputs.there != 'true'
+        uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "9.2.1" }
-      - name: The tag must match the version
-        if: github.event_name == 'release'
-        run: test "$GITHUB_REF_NAME" = "v$(sed -n 's/^version = "\(.*\)"/\1/p' build.gradle.kts)"
-      - run: gradle build publishLibraryPublicationToBundleRepository
+      - if: steps.registry.outputs.there != 'true'
+        run: gradle build publishLibraryPublicationToBundleRepository
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-      - name: Upload, and wait until it is published
+      - if: steps.registry.outputs.there != 'true'
+        name: Upload, and wait until it is published
         env:
           NAME: ${{ secrets.MAVEN_USERNAME }}
           PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
@@ -41,3 +63,14 @@ jobs:
             sleep 15
           done
           exit 1
+  release:
+    needs: [version, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$VERSION" --generate-notes
