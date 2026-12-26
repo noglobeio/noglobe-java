@@ -11,7 +11,7 @@ public final class SetBucketObjectLockRequest {
   final SetBucketObjectLockDefault defaultValue;
 
   public SetBucketObjectLockRequest(SetBucketObjectLockDefault defaultValue) {
-    this.defaultValue = java.util.Objects.requireNonNull(defaultValue, "defaultValue");
+    this.defaultValue = defaultValue;
   }
 
 }

@@ -239,6 +239,14 @@ class ServerTest {
     admin.request("PUT", "/buckets/java-admin/tags", Map.of(), Map.of("tags", Map.of("team", "press")));
     assertEquals("press", admin.getBucket("java-admin").at("/tags/team").asText());
     assertEquals(409, assertThrows(NoglobeException.class, () -> admin.deleteBucket("java-admin")).status());
+
+    admin.createBucket(new CreateBucketRequest("java-lock").objectLock(true));
+    admin.setBucketObjectLock("java-lock", new SetBucketObjectLockRequest(new SetBucketObjectLockDefault("GOVERNANCE", 1, false)));
+    assertEquals(1, admin.getBucket("java-lock").at("/object_lock/default/period").asInt());
+    admin.setBucketObjectLock("java-lock", new SetBucketObjectLockRequest(null));
+    assertTrue(admin.getBucket("java-lock").path("object_lock").isObject());
+    assertTrue(admin.getBucket("java-lock").at("/object_lock/default").isNull());
+    admin.deleteBucket("java-lock");
     emptyAndDelete("java-admin");
     assertEquals(404, assertThrows(NoglobeException.class, () -> admin.getBucket("java-admin")).status());
   }
