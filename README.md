@@ -37,6 +37,14 @@ var s3 = S3Client.builder()
 c.logout();
 ```
 
+The same in Kotlin:
+
+```kotlin
+val c = Noglobe("https://storage.example.com")
+c.login("admin", password, SecondFactor.Secret(totpSecret))
+c.createBucket(CreateBucketRequest("photos").versioning(true))
+```
+
 Applications that store objects should use the AWS SDK; `s3Settings()` returns what it
 needs.
 
