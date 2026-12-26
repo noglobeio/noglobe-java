@@ -1,0 +1,43 @@
+# A release such as v0.4.1 goes to Maven Central. Secrets: SIGNING_KEY, MAVEN_USERNAME
+# and MAVEN_PASSWORD (a user token of central.sonatype.com).
+name: Publish
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "9.2.1" }
+      - name: The tag must match the version
+        if: github.event_name == 'release'
+        run: test "$GITHUB_REF_NAME" = "v$(sed -n 's/^version = "\(.*\)"/\1/p' build.gradle.kts)"
+      - run: gradle build publishLibraryPublicationToBundleRepository
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+      - name: Upload, and wait until it is published
+        env:
+          NAME: ${{ secrets.MAVEN_USERNAME }}
+          PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
+        run: |
+          (cd build/bundle && find . -name 'maven-metadata*' -delete && zip -qr ../bundle.zip io)
+          api=https://central.sonatype.com/api/v1/publisher
+          auth="Authorization: Bearer $(printf '%s:%s' "$NAME" "$PASSWORD" | base64 -w0)"
+          id=$(curl -fsS -H "$auth" -F bundle=@build/bundle.zip "$api/upload?publishingType=AUTOMATIC&name=noglobe-client")
+          for _ in $(seq 120); do
+            answer=$(curl -fsS -X POST -H "$auth" "$api/status?id=$id")
+            state=$(jq -r .deploymentState <<< "$answer"); echo "$state"
+            case $state in PUBLISHED) exit 0;; FAILED) jq .errors <<< "$answer"; exit 1;; esac
+            sleep 15
+          done
+          exit 1

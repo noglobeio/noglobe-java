@@ -1,6 +1,7 @@
 plugins {
     `java-library`
     `maven-publish`
+    signing
 }
 
 group = "io.noglobe"
@@ -30,6 +31,8 @@ tasks.javadoc { (options as StandardJavadocDocletOptions).addStringOption("Xdocl
 tasks.test { useJUnitPlatform() }
 
 publishing {
+    // Maven Central takes a zip of this folder; see .github/workflows/publish.yml.
+    repositories { maven { name = "bundle"; url = uri(layout.buildDirectory.dir("bundle")) } }
     publications {
         create<MavenPublication>("library") {
             artifactId = "noglobe-client"
@@ -44,8 +47,28 @@ publishing {
                         url = "https://www.apache.org/licenses/LICENSE-2.0"
                     }
                 }
-                scm { url = "https://github.com/noglobeio/noglobe-java" }
+                developers {
+                    developer {
+                        name = "noglobe"
+                        organization = "noglobe"
+                        organizationUrl = "https://noglobe.io"
+                    }
+                }
+                scm {
+                    url = "https://github.com/noglobeio/noglobe-java"
+                    connection = "scm:git:https://github.com/noglobeio/noglobe-java.git"
+                }
             }
         }
+    }
+}
+
+// Only a release is signed; building the library needs no key.
+signing {
+    val key = System.getenv("SIGNING_KEY")
+    isRequired = key != null
+    if (key != null) {
+        useInMemoryPgpKeys(key, "")
+        sign(publishing.publications["library"])
     }
 }
