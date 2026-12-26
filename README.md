@@ -7,9 +7,7 @@ can do.
 
 ## Install
 
-Java 17 or newer. The only dependency is Jackson. The library is not on Maven Central yet:
-clone this repository, run `gradle publishToMavenLocal`, and add `mavenLocal()` to your
-repositories.
+Java 17 or newer. The only dependency is Jackson.
 
 ```kotlin
 dependencies {
@@ -72,6 +70,6 @@ still change until noglobe 1.0.
 
 ## Licence
 
-[Apache-2.0](LICENSE). The code is written in the
+[Apache-2.0](https://github.com/noglobeio/noglobe-java/blob/main/LICENSE). The code is written in the
 [noglobe repository](https://github.com/noglobeio/noglobe/tree/main/clients); please open
 issues and pull requests there.
