@@ -175,6 +175,22 @@ class ServerTest {
     refused(403, "SignatureDoesNotMatch", () -> wrong.download("java-links", ODD));
     refused(403, "SignatureDoesNotMatch", () -> wrong.upload("java-links", ODD, "x"));
     assertEquals(403, open(wrong.createLink("java-links", ODD, Duration.ofMinutes(1))).statusCode());
+
+    var form = client.createUploadForm(
+        "java-links", new UploadFormOptions().keyPrefix("forms/").maxBytes(1 << 20).contentType("text/plain"));
+    var boundary = "----noglobejavatest";
+    var body = new StringBuilder();
+    form.fields().forEach((k, v) -> body.append("--").append(boundary).append("\r\n")
+        .append("Content-Disposition: form-data; name=\"").append(k).append("\"\r\n\r\n").append(v).append("\r\n"));
+    body.append("--").append(boundary).append("\r\n")
+        .append("Content-Disposition: form-data; name=\"file\"; filename=\"note.txt\"\r\n")
+        .append("Content-Type: text/plain\r\n\r\n").append("java browser upload").append("\r\n")
+        .append("--").append(boundary).append("--\r\n");
+    var post = HttpRequest.newBuilder(URI.create(form.url()))
+        .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+        .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
+    assertEquals(204, browser.send(post, HttpResponse.BodyHandlers.ofString()).statusCode());
+    assertEquals("java browser upload", read(client, "java-links", "forms/note.txt"));
     emptyAndDelete("java-links");
   }
 
