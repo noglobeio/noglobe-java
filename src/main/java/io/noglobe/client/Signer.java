@@ -9,7 +9,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.Base64;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -23,6 +25,8 @@ final class Signer {
   private static final String UNSIGNED = "UNSIGNED-PAYLOAD";
   private static final DateTimeFormatter TIME =
       DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'", Locale.ROOT).withZone(ZoneOffset.UTC);
+  private static final DateTimeFormatter ISO =
+      DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.ROOT).withZone(ZoneOffset.UTC);
 
   private final String accessKey;
   private final String secretKey;
@@ -87,6 +91,58 @@ final class Signer {
     String signature =
         sign(time, String.join("\n", method, path, text, "host:" + base.host() + "\n", "host", UNSIGNED));
     return base.origin() + path + "?" + text + "&X-Amz-Signature=" + signature;
+  }
+
+  /** The signed fields of a browser POST upload form. */
+  Map<String, String> uploadPolicy(
+      String bucket, String keyPrefix, Long maxBytes, Duration expires, String contentType, Instant at) {
+    String time = TIME.format(at);
+    String expiration = ISO.format(at.plus(expires));
+    StringBuilder conditions = new StringBuilder();
+    conditions.append("{\"bucket\":").append(jsonString(bucket)).append("},");
+    conditions.append("[\"starts-with\",\"$key\",").append(jsonString(keyPrefix)).append("]");
+    if (maxBytes != null) {
+      conditions.append(",[\"content-length-range\",0,").append(maxBytes.longValue()).append("]");
+    }
+    if (contentType != null) {
+      conditions.append(",{\"Content-Type\":").append(jsonString(contentType)).append("}");
+    }
+    String json = "{\"expiration\":" + jsonString(expiration) + ",\"conditions\":[" + conditions + "]}";
+    String policy = Base64.getEncoder().encodeToString(json.getBytes(UTF_8));
+    String signature = hex(hmac(key(time.substring(0, 8)), policy));
+    Map<String, String> fields = new LinkedHashMap<>();
+    fields.put("key", keyPrefix + "${filename}");
+    fields.put("x-amz-algorithm", ALGORITHM);
+    fields.put("x-amz-credential", accessKey + "/" + scope(time));
+    fields.put("x-amz-date", time);
+    fields.put("policy", policy);
+    fields.put("x-amz-signature", signature);
+    if (contentType != null) {
+      fields.put("Content-Type", contentType);
+    }
+    return fields;
+  }
+
+  private static String jsonString(String s) {
+    StringBuilder b = new StringBuilder("\"");
+    for (int i = 0; i < s.length(); i++) {
+      char c = s.charAt(i);
+      switch (c) {
+        case '"' -> b.append("\\\"");
+        case '\\' -> b.append("\\\\");
+        case '\n' -> b.append("\\n");
+        case '\r' -> b.append("\\r");
+        case '\t' -> b.append("\\t");
+        default -> {
+          if (c < 0x20) {
+            b.append(String.format(Locale.ROOT, "\\u%04x", (int) c));
+          } else {
+            b.append(c);
+          }
+        }
+      }
+    }
+    return b.append('"').toString();
   }
 
   private String scope(String time) {

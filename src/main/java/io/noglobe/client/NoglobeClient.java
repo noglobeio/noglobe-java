@@ -344,6 +344,26 @@ public final class NoglobeClient {
     return connection.signer.link("PUT", publicAddress, path, Map.of(), expiresIn, Instant.now());
   }
 
+  /**
+   * A signed HTML form for a browser to POST a file straight to {@code bucket}, without the access
+   * key reaching the browser. Unlike {@link #createUploadLink}, it carries a POST policy that limits
+   * the key prefix, the size and the content type. It does not ask the server. Render {@code url} as
+   * the form action with {@code method=post enctype=multipart/form-data}, {@code fields} as hidden
+   * inputs and {@code <input type=file name=file>} last.
+   */
+  public UploadForm createUploadForm(String bucket, UploadFormOptions options) {
+    return createUploadForm(bucket, options, Instant.now());
+  }
+
+  UploadForm createUploadForm(String bucket, UploadFormOptions options, Instant now) {
+    String path = Texts.bucketPath(bucket);
+    Duration expires = options.expiresIn != null ? options.expiresIn : Duration.ofHours(1);
+    Texts.seconds(expires, SECOND, LONGEST_UPLOAD_LINK);
+    Map<String, String> fields = connection.signer.uploadPolicy(
+        bucket, options.keyPrefix, options.maxBytes, expires, options.contentType, now);
+    return new UploadForm(publicAddress.origin() + path, fields);
+  }
+
   private static String text(HttpHeaders headers, String name) {
     return headers.firstValue(name).orElse(null);
   }
