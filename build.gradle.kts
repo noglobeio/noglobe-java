@@ -5,12 +5,12 @@ plugins {
 }
 
 group = "io.noglobe"
-version = "0.5.1"
+version = "0.5.2"
 
 repositories { mavenCentral() }
 
 dependencies {
-    api("com.fasterxml.jackson.core:jackson-databind:2.20.1")
+    api("com.fasterxml.jackson.core:jackson-databind:2.22.4")
     testImplementation("org.junit.jupiter:junit-jupiter:5.13.4")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
